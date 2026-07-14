@@ -1,0 +1,519 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1" name="viewport"/>
+<title>Simulador AUTRO - Análise Estratégica</title>
+<style>
+  :root {
+    /* Paleta de Cores Premium Dark */
+    --bg: #0f172a; 
+    --card-bg: #1e293b; 
+    --text-main: #f1f5f9; 
+    --text-muted: #94a3b8; 
+    --accent: #38bdf8;       /* Azul Cyan */
+    --accent-glow: rgba(56,189,248,0.4);
+    --success: #22c55e;      /* Verde */
+    --danger: #ef4444;       /* Vermelho */
+    --warning: #facc15;      /* Amarelo */
+    --border: rgba(255,255,255,0.08);
+  }
+
+  * { box-sizing: border-box; }
+  
+  body {
+    margin: 0; 
+    font-family: 'Segoe UI', 'Roboto', Helvetica, Arial, sans-serif;
+    background: radial-gradient(circle at top, #1e293b 0%, #020617 100%);
+    color: var(--text-main);
+    min-height: 100vh;
+  }
+
+  .wrap { max-width: 1200px; margin: 0 auto; padding: 30px 20px; }
+  
+  /* HEADER */
+  header { text-align: center; margin-bottom: 35px; }
+  h1 { 
+    margin: 0 0 8px; 
+    font-size: 32px; 
+    font-weight: 800;
+    letter-spacing: -0.5px;
+    background: linear-gradient(90deg, #fff, #94a3b8);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+  .subtitle { color: var(--text-muted); font-size: 15px; font-weight: 400; }
+
+  /* TABS NAVIGATION */
+  .tabs { 
+    display: flex; 
+    justify-content: center; 
+    gap: 15px; 
+    margin-bottom: 25px; 
+    flex-wrap: wrap;
+  }
+  .tab-btn {
+    background: rgba(255,255,255,0.03); 
+    border: 1px solid var(--border); 
+    color: var(--text-muted);
+    padding: 12px 24px; 
+    border-radius: 10px; 
+    cursor: pointer; 
+    font-weight: 600; 
+    font-size: 14px;
+    transition: all 0.3s ease;
+    min-width: 160px;
+  }
+  .tab-btn:hover { 
+    background: rgba(255,255,255,0.08); 
+    color: #fff; 
+    transform: translateY(-2px);
+  }
+  .tab-btn.active { 
+    background: var(--accent); 
+    color: #0f172a; 
+    border-color: var(--accent); 
+    box-shadow: 0 0 20px var(--accent-glow);
+  }
+
+  /* MAIN LAYOUT */
+  main { display: grid; grid-template-columns: 1.8fr 1.2fr; gap: 25px; }
+  @media(max-width: 950px) { main { grid-template-columns: 1fr; } }
+
+  .card {
+    background: var(--card-bg); 
+    border-radius: 16px; 
+    padding: 24px; 
+    border: 1px solid var(--border);
+    box-shadow: 0 10px 40px rgba(0,0,0,0.4); 
+    display: flex; flex-direction: column;
+  }
+  
+  /* CANVAS & CHART */
+  .chart-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; }
+  .chart-title { font-size: 16px; font-weight: 700; color: #fff; display: flex; align-items: center; gap: 8px; }
+  .canvas-container {
+    position: relative; width: 100%; height: 400px; 
+    background: #0b1220; 
+    border-radius: 12px; 
+    border: 1px solid var(--border); 
+    margin-bottom: 15px;
+    box-shadow: inset 0 0 20px rgba(0,0,0,0.5);
+  }
+  canvas { width: 100%; height: 100%; display: block; }
+  
+  .legend { display: flex; justify-content: center; gap: 20px; font-size: 12px; color: var(--text-muted); flex-wrap: wrap;}
+  .legend-item { display: flex; align-items: center; gap: 6px; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; }
+
+  /* CONTROL PANELS */
+  .panel-header {
+    display: flex; justify-content: space-between; align-items: center;
+    margin-bottom: 15px; padding-bottom: 10px; border-bottom: 1px solid var(--border);
+  }
+  .panel-title { font-size: 14px; font-weight: 700; color: var(--accent); text-transform: uppercase; letter-spacing: 1px; }
+  
+  /* SLIDER AREA */
+  .slider-group { background: rgba(0,0,0,0.2); padding: 16px; border-radius: 12px; margin-bottom: 20px; border: 1px solid var(--border); }
+  .price-row { display: flex; justify-content: space-between; align-items: flex-end; margin-bottom: 10px; }
+  .price-label { font-size: 13px; color: var(--text-muted); font-weight: 500; }
+  .price-value { font-size: 24px; font-weight: 700; color: #fff; line-height: 1; }
+  
+  input[type=range] {
+    width: 100%; height: 6px; background: #334155; border-radius: 4px; outline: none; -webkit-appearance: none; cursor: pointer;
+  }
+  input[type=range]::-webkit-slider-thumb {
+    -webkit-appearance: none; width: 22px; height: 22px; border-radius: 50%;
+    background: var(--accent); border: 2px solid #fff; box-shadow: 0 0 10px var(--accent-glow); margin-top: -8px;
+    transition: transform 0.1s;
+  }
+  input[type=range]::-webkit-slider-thumb:hover { transform: scale(1.1); }
+  input[type=range]::-webkit-slider-runnable-track { width: 100%; height: 6px; background: #334155; border-radius: 4px; }
+
+  /* TOGGLE ROWS (CORRIGIDOS) */
+  .toggle-row { 
+    display: flex; 
+    justify-content: space-between; 
+    align-items: center; /* Centraliza verticalmente */
+    padding: 16px 0; 
+    border-bottom: 1px solid var(--border); 
+  }
+  .toggle-row:last-child { border-bottom: none; }
+  
+  .toggle-info { max-width: 65%; display: flex; flex-direction: column; gap: 4px; }
+  .t-title { font-size: 13px; font-weight: 600; color: #e2e8f0; }
+  .t-desc { font-size: 11px; color: #64748b; line-height: 1.35; }
+
+  .btn-group { display: flex; gap: 8px; align-items: center; }
+  .btn-switch {
+    background: transparent; border: 1px solid #475569; color: #64748b;
+    padding: 6px 14px; border-radius: 6px; font-size: 11px; font-weight: 600;
+    cursor: pointer; transition: all 0.2s; min-width: 45px;
+  }
+  .btn-switch:hover { border-color: #94a3b8; color: #94a3b8; }
+  .btn-switch.active { 
+    background: var(--success); 
+    border-color: var(--success); 
+    color: #0f172a; 
+    box-shadow: 0 0 10px rgba(34,197,94,0.3);
+  }
+  .btn-switch.off-active {
+    background: transparent; border-color: #475569; color: #cbd5e1; opacity: 0.5;
+  }
+
+  /* KPIS */
+  .kpi-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: auto; }
+  .kpi-box { background: rgba(0,0,0,0.25); padding: 14px; border-radius: 10px; text-align: center; border: 1px solid var(--border); }
+  .kpi-label { font-size: 10px; text-transform: uppercase; color: var(--text-muted); letter-spacing: 1px; margin-bottom: 5px; }
+  .kpi-value { font-size: 18px; font-weight: 700; color: #fff; }
+  .pos { color: var(--success); } .neg { color: var(--danger); }
+  .warn { color: var(--warning); }
+
+  .hidden { display: none !important; }
+
+  /* ANALYSIS BOX */
+  .analysis-box {
+    font-size: 13px; color: #cbd5e1; line-height: 1.5;
+    background: rgba(56,189,248,0.1); padding: 15px; border-radius: 8px; margin-bottom: 20px;
+    border-left: 4px solid var(--accent);
+  }
+  .analysis-box b { color: #fff; }
+
+  .tag { font-size: 9px; padding: 3px 6px; border-radius: 4px; background: rgba(255,255,255,0.1); color: var(--text-muted); margin-left: 8px; vertical-align: middle; text-transform: uppercase; letter-spacing: 0.5px;}
+</style>
+</head>
+<body>
+
+<div class="wrap">
+  <header>
+    <h1>Simulador AUTRO</h1>
+    <p class="subtitle">Ferramenta de Estratégia de Preço e Capacidades de Marketing</p>
+  </header>
+
+  <div class="tabs">
+    <button class="tab-btn active" onclick="setScenario('A')" id="tabA">A: Guerra de Preço</button>
+    <button class="tab-btn" onclick="setScenario('B')" id="tabB">B: Propaganda</button>
+    <button class="tab-btn" onclick="setScenario('C')" id="tabC">C: Relacionamento</button>
+  </div>
+
+  <main>
+    <section class="card">
+      <div class="chart-header">
+        <div class="chart-title">📊 Curva de Resultado</div>
+      </div>
+      
+      <div class="canvas-container">
+        <canvas id="chart"></canvas>
+      </div>
+      
+      <div class="legend">
+        <div class="legend-item"><div class="dot" style="background:#38bdf8"></div>Receita</div>
+        <div class="legend-item"><div class="dot" style="background:#ef4444"></div>Custo Total</div>
+        <div class="legend-item"><div class="dot" style="background:#facc15"></div>Equilíbrio</div>
+        <div class="legend-item"><div style="width:2px; height:12px; background:#fff; opacity:0.5"></div>Volume Atual</div>
+      </div>
+    </section>
+
+    <section class="card">
+      
+      <div id="analysisText" class="analysis-box">
+        </div>
+
+      <div class="slider-group">
+        <div class="price-row">
+          <span class="price-label">Preço de Venda (SKU 1125)</span>
+          <span class="price-value" id="priceDisplay">R$ 259,00</span>
+        </div>
+        <input type="range" id="priceInput" min="48" max="310" step="0.5" value="259.00">
+        <div style="display:flex; justify-content:space-between; font-size:10px; color:var(--text-muted); margin-top:8px;">
+          <span>R$ 48 (Concorrência)</span>
+          <span>R$ 310 (Premium)</span>
+        </div>
+      </div>
+
+      <div id="controlsA" class="hidden">
+        <div style="padding:20px; text-align:center; color:var(--text-muted); font-size:13px; border:1px dashed var(--border); border-radius:10px;">
+          <p style="margin:0 0 5px 0; color:#fff; font-weight:600;">Sem Investimento em Marketing</p>
+          <p style="margin:0;">O volume de vendas depende exclusivamente do preço baixo.<br>Cuidado com o risco de comoditização.</p>
+        </div>
+      </div>
+
+      <div id="controlsB" class="hidden">
+        <div class="panel-header">
+          <span class="panel-title">Estratégias de Captação</span>
+          <span class="tag">Budget R$ 100k</span>
+        </div>
+        
+        <div class="toggle-row">
+          <div class="toggle-info">
+            <span class="t-title">Modo Tradicional</span>
+            <span class="t-desc">Prospecção Ativa (Cold Calls), Rádio e Eventos.</span>
+          </div>
+          <div class="btn-group">
+            <button class="btn-switch active" id="b_trad_off" onclick="toggle('b_trad', false)">OFF</button>
+            <button class="btn-switch" id="b_trad_on" onclick="toggle('b_trad', true)">ON</button>
+          </div>
+        </div>
+
+        <div class="toggle-row">
+          <div class="toggle-info">
+            <span class="t-title">Modo Digital</span>
+            <span class="t-desc">Tráfego Pago, Influenciadores e Outbound 2.0.</span>
+          </div>
+          <div class="btn-group">
+            <button class="btn-switch active" id="b_dig_off" onclick="toggle('b_dig', false)">OFF</button>
+            <button class="btn-switch" id="b_dig_on" onclick="toggle('b_dig', true)">ON</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="controlsC" class="hidden">
+        <div class="panel-header">
+          <span class="panel-title">Estratégias de Retenção</span>
+          <span class="tag">Budget R$ 100k</span>
+        </div>
+        
+        <div class="toggle-row">
+          <div class="toggle-info">
+            <span class="t-title">Modo Tradicional</span>
+            <span class="t-desc">Co-criação, Cash-back e Programas de Prêmios.</span>
+          </div>
+          <div class="btn-group">
+            <button class="btn-switch active" id="c_trad_off" onclick="toggle('c_trad', false)">OFF</button>
+            <button class="btn-switch" id="c_trad_on" onclick="toggle('c_trad', true)">ON</button>
+          </div>
+        </div>
+
+        <div class="toggle-row">
+          <div class="toggle-info">
+            <span class="t-title">Modo Digital</span>
+            <span class="t-desc">Customer Experience (CX), Omnichannel e Cross-sell.</span>
+          </div>
+          <div class="btn-group">
+            <button class="btn-switch active" id="c_dig_off" onclick="toggle('c_dig', false)">OFF</button>
+            <button class="btn-switch" id="c_dig_on" onclick="toggle('c_dig', true)">ON</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="kpi-grid">
+        <div class="kpi-box">
+          <div class="kpi-label">Volume (Q)</div>
+          <div class="kpi-value" id="kpiQ">0</div>
+        </div>
+        <div class="kpi-box">
+          <div class="kpi-label">Lucro Operacional</div>
+          <div class="kpi-value" id="kpiLucro">R$ 0</div>
+        </div>
+        <div class="kpi-box">
+          <div class="kpi-label">Ponto Equilíbrio</div>
+          <div class="kpi-value warn" id="kpiBE">0</div>
+        </div>
+        <div class="kpi-box">
+          <div class="kpi-label">Margem Unit.</div>
+          <div class="kpi-value" id="kpiMC">R$ 0</div>
+        </div>
+      </div>
+
+    </section>
+  </main>
+</div>
+
+<script>
+  // === LÓGICA DO SIMULADOR (Robustez mantida e Corrigida) ===
+
+  const CONSTANTS = {
+    CF_BASE: 100000,
+    CVU: 85,
+    BUDGET: 100000, 
+    BASE_A: 6800,   // Demanda Potencial
+    BASE_B: 18      // Sensibilidade Base
+  };
+
+  let state = {
+    scenario: 'A',
+    price: 259.00, // Ajustado para 259.00 para padronização
+    b_trad: false, b_dig: false,
+    c_trad: false, c_dig: false
+  };
+
+  const els = {
+    chart: document.getElementById('chart'),
+    priceIn: document.getElementById('priceInput'),
+    priceDisplay: document.getElementById('priceDisplay'),
+    analysis: document.getElementById('analysisText'),
+    kpiQ: document.getElementById('kpiQ'),
+    kpiLucro: document.getElementById('kpiLucro'),
+    kpiBE: document.getElementById('kpiBE'),
+    kpiMC: document.getElementById('kpiMC'),
+    tabs: { A: document.getElementById('tabA'), B: document.getElementById('tabB'), C: document.getElementById('tabC') },
+    panels: { A: document.getElementById('controlsA'), B: document.getElementById('controlsB'), C: document.getElementById('controlsC') }
+  };
+
+  function calculate(){
+    let P = state.price;
+    let extraCost = 0;
+    let a = CONSTANTS.BASE_A;
+    let b = CONSTANTS.BASE_B;
+
+    // Cenário A: Guerra de Preço (Penalidade se preço muito baixo)
+    if(state.scenario === 'A') {
+      if(P < 200) b = b * 1.35; 
+    }
+
+    // Cenário B: Propaganda (Aumenta 'a')
+    if(state.scenario === 'B') {
+      let active = (state.b_trad ? 1 : 0) + (state.b_dig ? 1 : 0);
+      if(active > 0) {
+        extraCost = CONSTANTS.BUDGET; 
+        let boost = 0;
+        if(state.b_trad) boost += 0.15; // +15% Tradicional
+        if(state.b_dig) boost += 0.20;  // +20% Digital
+        a = a * (1 + boost);
+      }
+    }
+
+    // Cenário C: Relacionamento (Diminui 'b')
+    if(state.scenario === 'C') {
+      let active = (state.c_trad ? 1 : 0) + (state.c_dig ? 1 : 0);
+      if(active > 0) {
+        extraCost = CONSTANTS.BUDGET;
+        let reduc = 0;
+        // === AJUSTE DE COERÊNCIA COM O GAME ===
+        if(state.c_trad) reduc += 0.35; // Aumentado para 35% (era 20%)
+        if(state.c_dig) reduc += 0.40;  // Aumentado para 40% (era 15%)
+        // ======================================
+        b = b * (1 - reduc);
+      }
+    }
+
+    let Q = Math.max(0, a - (b * P));
+    let MC_unit = P - CONSTANTS.CVU;
+    let Revenue = P * Q;
+    let TotalFixed = CONSTANTS.CF_BASE + extraCost;
+    let TotalCost = TotalFixed + (CONSTANTS.CVU * Q);
+    let Profit = Revenue - TotalCost;
+    
+    let BEP = (MC_unit > 0) ? (TotalFixed / MC_unit) : Infinity;
+
+    return { P, Q, Revenue, Profit, TotalCost, TotalFixed, BEP, MC_unit };
+  }
+
+  function update() {
+    state.price = parseFloat(els.priceIn.value);
+    els.priceDisplay.innerText = fmtMoney(state.price);
+
+    const data = calculate();
+
+    // Atualiza KPIs
+    els.kpiQ.innerText = Math.round(data.Q).toLocaleString('pt-BR');
+    els.kpiLucro.innerText = fmtMoney(data.Profit);
+    els.kpiLucro.className = data.Profit >= 0 ? 'kpi-value pos' : 'kpi-value neg';
+    els.kpiBE.innerText = (data.BEP === Infinity || data.BEP > 50000) ? "N/A" : Math.round(data.BEP).toLocaleString('pt-BR');
+    els.kpiMC.innerText = fmtMoney(data.MC_unit);
+
+    updateAnalysisText(data);
+    drawChart(data);
+  }
+
+  function updateAnalysisText(data) {
+    let txt = "";
+    if(state.scenario === 'A') {
+      if(data.P < 200) txt = "⚠️ <b>ALERTA DE COMODITIZAÇÃO:</b> Preço muito baixo. O mercado ficou hipersensível e sua margem unitária está perigosamente baixa.";
+      else txt = "ℹ️ <b>MODO GUERRA DE PREÇO:</b> Sem marketing, você depende apenas do preço. Monitore o Lucro Operacional para não entrar no vermelho.";
+    } else if(state.scenario === 'B') {
+      txt = "📢 <b>FORÇA DA PROPAGANDA:</b> O investimento de R$ 100k trouxe novos clientes para o funil. O volume de vendas sobe, diluindo o custo fixo extra.";
+    } else if(state.scenario === 'C') {
+      txt = "🤝 <b>PODER DO RELACIONAMENTO:</b> A fidelização blindou sua carteira. O cliente aceita pagar mais (menor sensibilidade), gerando margem saudável.";
+    }
+    els.analysis.innerHTML = txt;
+  }
+
+  function drawChart(data) {
+    const ctx = els.chart.getContext('2d');
+    const W = els.chart.width = els.chart.offsetWidth;
+    const H = els.chart.height = els.chart.offsetHeight;
+
+    ctx.clearRect(0,0,W,H);
+    // Gradiente sutil no fundo do canvas
+    const grad = ctx.createLinearGradient(0,0,0,H);
+    grad.addColorStop(0, '#0b1220'); grad.addColorStop(1, '#0f172a');
+    ctx.fillStyle = grad; ctx.fillRect(0,0,W,H);
+
+    const MAX_Q = 8000; 
+    const MAX_Y = 2500000; 
+
+    const padL = 50, padB = 30, padT = 20, padR = 20;
+    const scaleX = (val) => padL + (val / MAX_Q) * (W - padL - padR);
+    const scaleY = (val) => (H - padB) - (val / MAX_Y) * (H - padB - padT);
+
+    // Grid e Eixos
+    ctx.strokeStyle = "#334155"; ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(padL, padT); ctx.lineTo(padL, H - padB); ctx.lineTo(W - padR, H - padB);
+    ctx.stroke();
+
+    // 1. Custo Fixo
+    let yCF = scaleY(data.TotalFixed);
+    ctx.strokeStyle = "#64748b"; ctx.setLineDash([4,4]); ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(padL, yCF); ctx.lineTo(W-padR, yCF); ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.fillStyle = "#64748b"; ctx.font = "10px sans-serif"; ctx.fillText(`CF: ${fmtMoney(data.TotalFixed)}`, padL+5, yCF-5);
+
+    // 2. Custo Total (Vermelho)
+    let yCT_end = scaleY(data.TotalFixed + (CONSTANTS.CVU * MAX_Q));
+    ctx.strokeStyle = "#ef4444"; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(padL, yCF); ctx.lineTo(scaleX(MAX_Q), yCT_end); ctx.stroke();
+
+    // 3. Receita (Azul)
+    let yRev_end = scaleY(data.P * MAX_Q);
+    ctx.strokeStyle = "#38bdf8"; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(padL, scaleY(0)); ctx.lineTo(scaleX(MAX_Q), yRev_end); ctx.stroke();
+
+    // 4. BEP
+    if(data.BEP > 0 && data.BEP < MAX_Q) {
+      let bx = scaleX(data.BEP);
+      let by = scaleY(data.TotalFixed + (CONSTANTS.CVU * data.BEP));
+      ctx.fillStyle = "#facc15"; ctx.beginPath(); ctx.arc(bx, by, 5, 0, Math.PI*2); ctx.fill();
+    }
+
+    // 5. Atual
+    if(data.Q < MAX_Q) {
+      let qx = scaleX(data.Q);
+      ctx.strokeStyle = "rgba(255,255,255,0.4)"; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(qx, padT); ctx.lineTo(qx, H-padB); ctx.stroke();
+    }
+  }
+
+  function setScenario(s) {
+    state.scenario = s;
+    Object.values(els.tabs).forEach(b => b.classList.remove('active'));
+    els.tabs[s].classList.add('active');
+    Object.values(els.panels).forEach(p => p.classList.add('hidden'));
+    els.panels[s].classList.remove('hidden');
+    update();
+  }
+
+  function toggle(key, val) {
+    state[key] = val;
+    let btnOn = document.getElementById(key+'_on');
+    let btnOff = document.getElementById(key+'_off');
+    
+    if(val) {
+      btnOn.classList.add('active'); btnOff.classList.remove('active');
+      btnOff.classList.add('off-active');
+    } else {
+      btnOn.classList.remove('active'); btnOff.classList.add('active');
+      btnOff.classList.remove('off-active');
+    }
+    update();
+  }
+
+  function fmtMoney(v) { return v.toLocaleString('pt-BR', {style:'currency', currency:'BRL', maximumFractionDigits:0}); }
+
+  els.priceIn.addEventListener('input', update);
+  setScenario('A');
+
+</script>
+</body>
+</html>
